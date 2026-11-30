@@ -1,3 +1,4 @@
+import Analysis
 import Capture
 import SwiftUI
 
@@ -6,13 +7,13 @@ import SwiftUI
 struct RootView: View {
     let dependencies: AppDependencies
 
-    @State private var model: PoseOverlayModel
+    @State private var model: SessionModel
     @State private var authorization = CameraAuthorization.status
     @Environment(\.scenePhase) private var scenePhase
 
     init(dependencies: AppDependencies) {
         self.dependencies = dependencies
-        _model = State(initialValue: PoseOverlayModel(source: dependencies.poseSource))
+        _model = State(initialValue: SessionModel(analyzer: FormAnalyzer(source: dependencies.poseSource)))
     }
 
     var body: some View {

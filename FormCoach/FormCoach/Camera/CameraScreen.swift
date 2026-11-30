@@ -3,10 +3,10 @@ import Capture
 import SwiftUI
 
 /// The live screen: camera preview (or a plain background in replay) with the
-/// skeleton overlay, a privacy label, and a debug FPS readout.
+/// skeleton overlay, a rep counter, a privacy label, and debug readouts.
 struct CameraScreen: View {
     let camera: AppDependencies.Camera
-    let model: PoseOverlayModel
+    let model: SessionModel
 
     @State private var captureState: CaptureState?
     @Environment(\.scenePhase) private var scenePhase
@@ -18,7 +18,7 @@ struct CameraScreen: View {
         }
         .ignoresSafeArea()
         .overlay(alignment: .top) { topBar }
-        .overlay(alignment: .bottom) { statusMessage }
+        .overlay(alignment: .bottom) { bottomBar }
         .onAppear { model.start() }
         .onDisappear { model.stop() }
         .onChange(of: scenePhase) { _, phase in
@@ -82,13 +82,29 @@ struct CameraScreen: View {
 
             Spacer()
 
-            Text("\(Int(model.framesPerSecond.rounded())) fps")
-                .font(.caption.monospacedDigit())
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(.regularMaterial, in: Capsule())
-                .accessibilityLabel("Debug frame rate")
-                .accessibilityValue("\(Int(model.framesPerSecond.rounded())) frames per second")
+            VStack(alignment: .trailing, spacing: 6) {
+                Text("\(Int(model.framesPerSecond.rounded())) fps")
+                    .accessibilityLabel("Debug frame rate")
+                    .accessibilityValue("\(Int(model.framesPerSecond.rounded())) frames per second")
+                #if DEBUG
+                AnalysisDebugReadout(analysis: model.analysis)
+                #endif
+            }
+            .font(.caption.monospacedDigit())
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        }
+        .padding()
+    }
+
+    private var bottomBar: some View {
+        VStack(spacing: 12) {
+            statusMessage
+            HStack(alignment: .bottom) {
+                RepCounter(count: model.analysis.repCount)
+                Spacer()
+            }
         }
         .padding()
     }
@@ -102,7 +118,6 @@ struct CameraScreen: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-                .padding()
                 .accessibilityAddTraits(.updatesFrequently)
         }
     }
@@ -126,3 +141,44 @@ struct CameraScreen: View {
         return nil
     }
 }
+
+/// The set's rep count, large enough to read from a few meters away.
+private struct RepCounter: View {
+    let count: Int
+    @ScaledMetric(relativeTo: .largeTitle) private var size = 64
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("\(count)")
+                .font(.system(size: size, weight: .bold, design: .rounded).monospacedDigit())
+                .contentTransition(.numericText(value: Double(count)))
+                .animation(.snappy, value: count)
+            Text("Reps")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Reps")
+        .accessibilityValue("\(count)")
+    }
+}
+
+#if DEBUG
+/// Phase, knee angle, and hip ratio, for tuning thresholds on a device.
+private struct AnalysisDebugReadout: View {
+    let analysis: AnalysisDisplay
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            Text(analysis.phase.rawValue)
+            Text("knee " + (analysis.kneeAngle.map { "\(Int($0.rounded()))°" } ?? "–"))
+            Text("hip " + (analysis.hipRatio.map { String(format: "%.2f", $0) } ?? "–"))
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Debug analysis")
+    }
+}
+#endif
