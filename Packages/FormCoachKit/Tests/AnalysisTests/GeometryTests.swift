@@ -2,13 +2,10 @@ import Foundation
 import Testing
 @testable import Analysis
 
-/// Interior angle at `vertex`, in degrees. Test-only helper; the real feature
-/// code arrives in week 2.
-private func angle(at vertex: (x: Double, y: Double), _ a: (x: Double, y: Double), _ b: (x: Double, y: Double)) -> Double {
-    let v1 = (x: a.x - vertex.x, y: a.y - vertex.y)
-    let v2 = (x: b.x - vertex.x, y: b.y - vertex.y)
-    let cosine = (v1.x * v2.x + v1.y * v2.y) / (hypot(v1.x, v1.y) * hypot(v2.x, v2.y))
-    return acos(min(max(cosine, -1), 1)) * 180 / .pi
+/// Interior angle computed on raw tuples, used only to show how wrong
+/// normalized coordinates are.
+private func naiveAngle(at vertex: (x: Double, y: Double), _ a: (x: Double, y: Double), _ b: (x: Double, y: Double)) -> Double {
+    Geometry.angle(at: PixelPoint(x: vertex.x, y: vertex.y), PixelPoint(x: a.x, y: a.y), PixelPoint(x: b.x, y: b.y))!
 }
 
 @Suite("Pixel space")
@@ -43,12 +40,12 @@ struct PixelSpaceTests {
 
         // Computed on raw normalized coordinates, the angle is badly distorted.
         let knee = frame[.leftKnee]!, hip = frame[.leftHip]!, ankle = frame[.leftAnkle]!
-        let normalizedAngle = angle(at: (knee.x, knee.y), (hip.x, hip.y), (ankle.x, ankle.y))
+        let normalizedAngle = naiveAngle(at: (knee.x, knee.y), (hip.x, hip.y), (ankle.x, ankle.y))
         #expect(abs(normalizedAngle - 90) > 25)
 
         // In pixel space it is the true 90 degrees.
         let k = frame.pixelPoint(.leftKnee)!, h = frame.pixelPoint(.leftHip)!, a = frame.pixelPoint(.leftAnkle)!
-        let pixelAngle = angle(at: (k.x, k.y), (h.x, h.y), (a.x, a.y))
+        let pixelAngle = Geometry.angle(at: k, h, a)!
         #expect(abs(pixelAngle - 90) < 1e-9)
     }
 
@@ -59,11 +56,41 @@ struct PixelSpaceTests {
             guard let k = frame.pixelPoint(.leftKnee), let h = frame.pixelPoint(.leftHip), let a = frame.pixelPoint(.leftAnkle) else {
                 return nil
             }
-            return angle(at: (k.x, k.y), (h.x, h.y), (a.x, a.y))
+            return Geometry.angle(at: k, h, a)
         }
         #expect(angles.count == recording.frames.count)
         #expect((angles.max() ?? 0) > 165)
         #expect((angles.min() ?? 180) < 95)
+    }
+}
+
+@Suite("Geometry")
+struct GeometryHelperTests {
+    @Test func rightAndStraightAngles() {
+        let o = PixelPoint(x: 0, y: 0)
+        #expect(abs(Geometry.angle(at: o, PixelPoint(x: 1, y: 0), PixelPoint(x: 0, y: 5))! - 90) < 1e-9)
+        #expect(abs(Geometry.angle(at: o, PixelPoint(x: -2, y: 0), PixelPoint(x: 3, y: 0))! - 180) < 1e-9)
+        #expect(abs(Geometry.angle(at: o, PixelPoint(x: 1, y: 1), PixelPoint(x: 2, y: 2))!) < 1e-4)  // acos loses precision near 0
+    }
+
+    @Test func degenerateAngleIsNil() {
+        let o = PixelPoint(x: 3, y: 4)
+        #expect(Geometry.angle(at: o, o, PixelPoint(x: 1, y: 1)) == nil)
+        #expect(Geometry.angleFromVertical(from: o, to: o) == nil)
+    }
+
+    @Test func leanFromVertical() {
+        let hip = PixelPoint(x: 100, y: 100)
+        #expect(abs(Geometry.angleFromVertical(from: hip, to: PixelPoint(x: 100, y: 300))!) < 1e-9)
+        #expect(abs(Geometry.angleFromVertical(from: hip, to: PixelPoint(x: 200, y: 200))! - 45) < 1e-9)
+        #expect(abs(Geometry.angleFromVertical(from: hip, to: PixelPoint(x: 0, y: 200))! - 45) < 1e-9)  // unsigned
+        #expect(abs(Geometry.angleFromVertical(from: hip, to: PixelPoint(x: 300, y: 100))! - 90) < 1e-9)
+    }
+
+    @Test func distanceAndMidpoint() {
+        let a = PixelPoint(x: 0, y: 0), b = PixelPoint(x: 6, y: 8)
+        #expect(Geometry.distance(a, b) == 10)
+        #expect(Geometry.midpoint(a, b) == PixelPoint(x: 3, y: 4))
     }
 }
 
