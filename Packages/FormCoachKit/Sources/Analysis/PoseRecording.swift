@@ -37,19 +37,24 @@ public struct PoseRecording: Sendable, Codable, Equatable {
         public var createdAt: Date
         /// Free-form note, such as the scripted fault for this set.
         public var notes: String?
+        /// Reps in the set as counted by a person, the ground truth for
+        /// rep-count accuracy. Optional, so older files still load.
+        public var expectedRepCount: Int?
 
         public init(
             exercise: ExerciseKind,
             cameraView: CameraView,
             participantCode: String,
             createdAt: Date,
-            notes: String? = nil
+            notes: String? = nil,
+            expectedRepCount: Int? = nil
         ) {
             self.exercise = exercise
             self.cameraView = cameraView
             self.participantCode = participantCode
             self.createdAt = createdAt
             self.notes = notes
+            self.expectedRepCount = expectedRepCount
         }
     }
 

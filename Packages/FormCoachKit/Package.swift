@@ -23,7 +23,9 @@ let package = Package(
         ),
         .testTarget(
             name: "AnalysisTests",
-            dependencies: ["Analysis", "DemoContent"]
+            dependencies: ["Analysis", "DemoContent"],
+            // Real recorded sets with hand counts, used as golden rep-count tests.
+            resources: [.copy("Fixtures/recorded")]
         ),
     ],
     swiftLanguageModes: [.v6]
