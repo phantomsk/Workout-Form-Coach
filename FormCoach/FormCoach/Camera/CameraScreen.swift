@@ -9,6 +9,9 @@ struct CameraScreen: View {
     let model: SessionModel
 
     @State private var captureState: CaptureState?
+    #if DEBUG
+    @State private var pendingRecording: PendingRecording?
+    #endif
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -29,6 +32,11 @@ struct CameraScreen: View {
             default: break
             }
         }
+        #if DEBUG
+        .sheet(item: $pendingRecording) { pending in
+            SaveRecordingSheet(recorder: pending.recorder) { pendingRecording = nil }
+        }
+        #endif
         .task(id: liveSourceID) {
             guard case let .live(source) = camera else { return }
             for await state in source.stateUpdates() {
@@ -104,6 +112,15 @@ struct CameraScreen: View {
             HStack(alignment: .bottom) {
                 RepCounter(count: model.analysis.repCount)
                 Spacer()
+                #if DEBUG
+                RecordButton(progress: model.recordingProgress, isEnabled: model.status == .running) {
+                    if model.recordingProgress == nil {
+                        model.startRecording()
+                    } else if let recorder = model.stopRecording() {
+                        pendingRecording = PendingRecording(recorder: recorder)
+                    }
+                }
+                #endif
             }
         }
         .padding()
@@ -167,6 +184,44 @@ private struct RepCounter: View {
 }
 
 #if DEBUG
+/// A finished recording waiting for its labels.
+private struct PendingRecording: Identifiable {
+    let id = UUID()
+    let recorder: PoseRecorder
+}
+
+/// Starts and stops the debug keypoint recorder.
+private struct RecordButton: View {
+    let progress: SessionModel.RecordingProgress?
+    let isEnabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: progress == nil ? "record.circle" : "stop.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(.red)
+                if let progress {
+                    Text(Duration.seconds(progress.duration).formatted(.time(pattern: .minuteSecond)))
+                        .font(.callout.monospacedDigit())
+                    if progress.isFull {
+                        Text("Full").font(.caption.weight(.semibold))
+                    }
+                } else {
+                    Text("Record").font(.callout.weight(.medium))
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(.regularMaterial, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .accessibilityLabel(progress == nil ? "Start recording keypoints" : "Stop recording keypoints")
+    }
+}
+
 /// Phase, knee angle, and hip ratio, for tuning thresholds on a device.
 private struct AnalysisDebugReadout: View {
     let analysis: AnalysisDisplay

@@ -55,13 +55,22 @@ final class SessionModel {
         case failed(String)
     }
 
+    /// Progress of the debug recorder, nil when not recording.
+    struct RecordingProgress: Equatable {
+        var frameCount: Int
+        var duration: Double
+        var isFull: Bool
+    }
+
     private(set) var skeleton: SkeletonDisplay?
     private(set) var framesPerSecond: Double = 0
     private(set) var analysis = AnalysisDisplay()
     private(set) var status: Status = .idle
+    private(set) var recordingProgress: RecordingProgress?
 
     @ObservationIgnored private let analyzer: FormAnalyzer
     @ObservationIgnored private var consumer: Task<Void, Never>?
+    @ObservationIgnored private var recorder: PoseRecorder?
 
     init(analyzer: FormAnalyzer) {
         self.analyzer = analyzer
@@ -88,6 +97,7 @@ final class SessionModel {
                     await self.apply(
                         skeleton: SkeletonDisplay(frame: frame.smoothed),
                         analysis: AnalysisDisplay(frame: frame),
+                        raw: frame.raw,
                         fps: fps
                     )
                 case let .repCompleted(rep):
@@ -99,7 +109,26 @@ final class SessionModel {
         }
     }
 
+    /// Starts recording raw keypoints (debug builds use this to capture sets).
+    func startRecording() {
+        recorder = PoseRecorder()
+        recordingProgress = RecordingProgress(frameCount: 0, duration: 0, isFull: false)
+    }
+
+    /// Stops recording and returns what was captured, or nil if nothing was.
+    func stopRecording() -> PoseRecorder? {
+        defer {
+            recorder = nil
+            recordingProgress = nil
+        }
+        guard let recorder, !recorder.frames.isEmpty else { return nil }
+        return recorder
+    }
+
+    /// Stops the session. A recording in progress is discarded.
     func stop() {
+        recorder = nil
+        recordingProgress = nil
         consumer?.cancel()
         consumer = nil
         skeleton = nil
@@ -110,11 +139,21 @@ final class SessionModel {
         Task { await analyzer.stop() }
     }
 
-    private func apply(skeleton: SkeletonDisplay, analysis: AnalysisDisplay, fps: Double) {
+    private func apply(skeleton: SkeletonDisplay, analysis: AnalysisDisplay, raw: PoseFrame, fps: Double) {
         guard consumer != nil else { return }  // a late frame after stop()
         self.skeleton = skeleton
         self.analysis = analysis
         framesPerSecond = fps
+        if recorder != nil {
+            recorder?.append(raw)
+            if let recorder {
+                recordingProgress = RecordingProgress(
+                    frameCount: recorder.frames.count,
+                    duration: recorder.duration,
+                    isFull: recorder.isFull
+                )
+            }
+        }
     }
 
     private func announce(_ rep: Rep) {
