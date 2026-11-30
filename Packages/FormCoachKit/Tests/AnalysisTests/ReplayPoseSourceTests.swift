@@ -1,3 +1,4 @@
+import DemoContent
 import Foundation
 import Testing
 @testable import Analysis
@@ -20,7 +21,7 @@ struct ReplayPoseSourceTests {
     @Test func loadsFromDataAndURL() async throws {
         let data = try Fixtures.squatSideData()
         let fromData = try ReplayPoseSource(data: data)
-        let url = try #require(Bundle.module.url(forResource: "squat_side_fixture", withExtension: "json"))
+        let url = try #require(DemoContent.squatSideURL)
         let fromURL = try ReplayPoseSource(contentsOf: url)
         #expect(fromData.recording == fromURL.recording)
         #expect(fromData.recording.frames.count == 60)

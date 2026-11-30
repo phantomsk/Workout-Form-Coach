@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		F0C0A0000000000000000013 /* Analysis in Frameworks */ = {isa = PBXBuildFile; productRef = F0C0A0000000000000000011 /* Analysis */; };
 		F0C0A0000000000000000014 /* Capture in Frameworks */ = {isa = PBXBuildFile; productRef = F0C0A0000000000000000012 /* Capture */; };
+		F0C0A0000000000000000016 /* DemoContent in Frameworks */ = {isa = PBXBuildFile; productRef = F0C0A0000000000000000015 /* DemoContent */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +31,7 @@
 			files = (
 				F0C0A0000000000000000013 /* Analysis in Frameworks */,
 				F0C0A0000000000000000014 /* Capture in Frameworks */,
+				F0C0A0000000000000000016 /* DemoContent in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -74,6 +76,7 @@
 			packageProductDependencies = (
 				F0C0A0000000000000000011 /* Analysis */,
 				F0C0A0000000000000000012 /* Capture */,
+				F0C0A0000000000000000015 /* DemoContent */,
 			);
 			productName = FormCoach;
 			productReference = F0C0A0000000000000000004 /* FormCoach.app */;
@@ -368,6 +371,10 @@
 		F0C0A0000000000000000012 /* Capture */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Capture;
+		};
+		F0C0A0000000000000000015 /* DemoContent */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DemoContent;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

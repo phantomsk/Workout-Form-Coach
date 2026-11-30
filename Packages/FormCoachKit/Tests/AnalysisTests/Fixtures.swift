@@ -1,10 +1,11 @@
+import DemoContent
 import Foundation
 import Testing
 @testable import Analysis
 
 enum Fixtures {
     static func squatSideData() throws -> Data {
-        let url = try #require(Bundle.module.url(forResource: "squat_side_fixture", withExtension: "json"))
+        let url = try #require(DemoContent.squatSideURL)
         return try Data(contentsOf: url)
     }
 

@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .library(name: "Analysis", targets: ["Analysis"]),
         .library(name: "Capture", targets: ["Capture"]),
+        .library(name: "DemoContent", targets: ["DemoContent"]),
     ],
     targets: [
         // Pure Swift, Foundation only. Builds and tests on macOS.
@@ -14,10 +15,15 @@ let package = Package(
         // AVFoundation + Vision. iOS-only code is wrapped in `#if os(iOS)` so the
         // whole package still builds for `swift test` on macOS.
         .target(name: "Capture", dependencies: ["Analysis"]),
+        // Synthetic keypoint recordings used by the app's replay mode and the tests.
+        .target(
+            name: "DemoContent",
+            dependencies: ["Analysis"],
+            resources: [.copy("Resources/squat_side_fixture.json")]
+        ),
         .testTarget(
             name: "AnalysisTests",
-            dependencies: ["Analysis"],
-            resources: [.copy("Fixtures/squat_side_fixture.json")]
+            dependencies: ["Analysis", "DemoContent"]
         ),
     ],
     swiftLanguageModes: [.v6]

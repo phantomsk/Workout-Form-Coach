@@ -1,5 +1,6 @@
 import Analysis
 import Capture
+import DemoContent
 import Foundation
 import os
 
@@ -18,7 +19,6 @@ struct AppDependencies {
 
     /// Launch argument that forces the replay source even on a device with a camera.
     static let forceReplayArgument = "-FCReplay"
-    static let replayFixtureName = "squat_side_fixture"
 
     let camera: Camera
 
@@ -29,23 +29,17 @@ struct AppDependencies {
         }
     }
 
-    static func resolve(
-        arguments: [String] = ProcessInfo.processInfo.arguments,
-        bundle: Bundle = .main
-    ) -> AppDependencies {
+    static func resolve(arguments: [String] = ProcessInfo.processInfo.arguments) -> AppDependencies {
         if !arguments.contains(forceReplayArgument), let live = LivePoseSource(position: .front) {
             return AppDependencies(camera: .live(live))
         }
-        return AppDependencies(camera: .replay(makeReplaySource(bundle: bundle)))
+        return AppDependencies(camera: .replay(makeReplaySource()))
     }
 
-    private static func makeReplaySource(bundle: Bundle) -> ReplayPoseSource {
+    private static func makeReplaySource() -> ReplayPoseSource {
         let mode = ReplayPoseSource.Mode.paced(speed: 1, loop: true)
         do {
-            guard let url = bundle.url(forResource: replayFixtureName, withExtension: "json") else {
-                throw CocoaError(.fileNoSuchFile)
-            }
-            return try ReplayPoseSource(contentsOf: url, mode: mode)
+            return ReplayPoseSource(recording: try DemoContent.squatSide(), mode: mode)
         } catch {
             Logger(subsystem: "dev.formcoach.FormCoach", category: "replay")
                 .error("Could not load replay fixture: \(String(describing: error), privacy: .public)")
