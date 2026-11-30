@@ -1,0 +1,12 @@
+// Signing settings shared by every build configuration.
+//
+// To run on your own iPhone, copy Local.xcconfig.example to Local.xcconfig in
+// this folder and fill it in. Local.xcconfig is ignored by git, so your team ID
+// never lands in the repository. Without it, simulator builds work as before.
+
+DEVELOPMENT_TEAM =
+// Appended to the bundle identifier. A free (personal) team needs an identifier
+// no one else has registered, so set a suffix such as ".yourname" locally.
+BUNDLE_ID_SUFFIX =
+
+#include? "Local.xcconfig"

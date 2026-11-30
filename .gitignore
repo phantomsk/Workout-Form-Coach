@@ -10,3 +10,6 @@ build/
 # Swift Package Manager
 .build/
 .swiftpm/
+
+# Personal signing settings (team ID, bundle ID suffix)
+FormCoach/Config/Local.xcconfig
