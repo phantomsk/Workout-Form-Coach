@@ -79,7 +79,7 @@ The MVP is one exercise (the bodyweight or barbell squat) done end to end, becau
 
 | Decision | Choice | Why |
 | --- | --- | --- |
-| Minimum OS | iOS 26 | Current design language and APIs without availability branches; still runs on several-year-old iPhones for the "older device" test. Foundation Models still needs a runtime capability check because it depends on Apple Intelligence hardware. |
+| Minimum OS | iOS 18 (built with Xcode 16.4) | Covers every MVP framework (SwiftData, App Intents, WidgetKit, Vision, HealthKit) and runs on older iPhones for the device test. Foundation Models (stretch) needs a newer Xcode and SDK, an `#available(iOS 26, *)` check, and a runtime capability check, since it depends on Apple Intelligence hardware. |
 | Language mode | Swift 6 with complete strict concurrency checking | Data-race safety is checked by the compiler, which makes the concurrency story concrete rather than claimed. |
 | Project structure | Xcode app project (app, widget extension, UI tests) plus a local Swift package, `FormCoachKit`, holding all non-UI modules | Package targets enforce module boundaries at compile time, and the pure-Swift core can be tested with `swift test` on macOS without a simulator. |
 | Pose API | `VNDetectHumanBodyPoseRequest` run synchronously on the capture queue | The `CMSampleBuffer` never crosses an isolation boundary; results are converted to `Sendable` value types immediately. With `alwaysDiscardsLateVideoFrames`, a slow frame drops the next one instead of queueing it, which bounds latency. |
